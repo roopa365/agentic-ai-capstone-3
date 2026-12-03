@@ -92,13 +92,18 @@ def query_standards(workdir: Path, query_text: str) -> dict[str, Any]:
         res = col.query(
             query_texts=[query_text],
             n_results=min(4, count),
-            include=["documents", "distances"],
+            include=["documents", "metadatas", "distances"],
         )
+        metas = (res.get("metadatas") or [[]])[0]
         return {
             "ok": True,
             "hits": [
-                {"text": d, "distance": round(float(dist), 4)}
-                for d, dist in zip(res["documents"][0], res["distances"][0])
+                {
+                    "source": (meta or {}).get("source", "unknown"),
+                    "text": d,
+                    "distance": round(float(dist), 4),
+                }
+                for d, meta, dist in zip(res["documents"][0], metas, res["distances"][0])
             ],
         }
     except Exception as exc:
